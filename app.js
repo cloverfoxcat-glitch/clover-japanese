@@ -6,11 +6,10 @@
 (() => {
   'use strict';
   const I18N = { ko: {
-    navigation: '학습 메뉴', modeFilter: '팩 모드 필터', heroEyebrow: 'A LITTLE EVERY DAY', playerEyebrow: 'LISTEN & DISCOVER', carEyebrow: 'JUST LISTEN, THEN SAY IT', reviewEyebrow: 'MAKE IT STICK',
+    navigation: '학습 메뉴', modeFilter: '팩 모드 필터', playerEyebrow: 'LISTEN & DISCOVER', carEyebrow: 'JUST LISTEN, THEN SAY IT', reviewEyebrow: 'MAKE IT STICK',
     localBadge: '내 브라우저에 안전하게 저장', lightTheme: '☀ 라이트', darkTheme: '☾ 다크',
     library: '추천 팩 목록', player: '학습 플레이어', car: '차량 음성 모드', review: '복습 큐',
-    heroTitle: '좋아하는 한 장면이,\n나의 언어가 되도록.', heroDesc: '노래 한 소절, 마음에 남은 대사 한 줄.\n듣고, 이해하고, 따라 말하며 조금씩 익혀보세요.',
-    tagListen: '01 듣고', tagHint: '02 이해하고', tagSpeak: '03 말하기', yourLibrary: 'YOUR LEARNING COLLECTION', recommended: '오늘은 어떤 이야기로 배울까요?',
+    yourLibrary: 'YOUR LEARNING COLLECTION', recommended: '오늘은 어떤 이야기로 배울까요?',
     export: '↓ JSON 내보내기', import: '↑ JSON 가져오기', all: '전체', song: '노래', dialogue: '영화·드라마', anime: '애니',
     addPack: '나만의 학습 팩 추가하기', yourYoutube: '좋아하는 YouTube 영상으로 시작하세요 ↗', youtubeUrl: 'YouTube URL', title: '팩 제목', mode: '학습 모드', languageCode: '언어 코드', createPack: '새 팩 만들기',
     newPackHelp: 'URL만으로 자막을 추출하지 않습니다. 팩을 만든 뒤 문장 편집기에서 원문·해석·구간을 입력하거나, 완성된 pack.json을 가져오세요.',
