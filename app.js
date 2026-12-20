@@ -35,6 +35,16 @@
     loadingVideo: 'YouTube 플레이어 연결 중…', videoReady: 'YouTube 연결 완료 · 문장 구간 재생을 시작하세요.', videoFailed: 'YouTube에 연결하지 못했습니다. 네트워크·광고 차단 설정을 확인한 후 다시 재생해 주세요.', videoError: '영상을 재생할 수 없습니다 ({code}). 삭제·연령 제한·임베드 허용 여부를 확인해 주세요.', videoWaiting: '영상이 준비되지 않았습니다. 다시 재생 버튼을 눌러 주세요.',
     rateFallback: '요청한 속도를 지원하지 않아 {rate}x로 재생합니다.', ttsMode: '창작 TTS 샘플 · 영상 구간과 무관하며 TTS는 문장 단위로 반복합니다.', speechUnavailable: '이 브라우저는 음성 합성을 지원하지 않습니다.', speechFailed: '음성을 재생하지 못했습니다. 기기에 해당 언어 음성을 설치하거나 브라우저 설정을 확인해 주세요.', emptySelection: '먼저 학습할 문장을 추가해 주세요.', sentenceLabel: '문장 {number}', youtubeSource: 'YouTube', fileLimit: '파일은 2MB 이하만 가져올 수 있습니다.', reviewLimit: '복습 큐는 최대 1,000문장까지 저장할 수 있습니다.', uiLocaleError: '지원하지 않는 UI 언어입니다.',
   }};
+  Object.assign(I18N.ko, {
+    syncNow: '지금 동기화', syncSettings: '설정', syncSettingsTitle: '기기 간 동기화', close: '닫기',
+    syncLocal: '로컬 전용', syncConnected: '연결됨', syncSyncing: '동기화 중', syncPending: '대기 {count}건', syncOffline: '오프라인 대기 {count}건', syncError: '연결 오류 · 대기 {count}건',
+    syncEnable: 'Supabase 동기화 사용', syncUrl: 'Supabase URL', syncAnonKey: 'Anon / Publishable key', syncSharedKey: '개인 sync_key (UUID)', syncGenerate: '새 sync_key 생성', syncSave: '저장 및 연결', syncTest: '연결 테스트', syncDisconnect: '연결 해제',
+    syncSetupHelp: '먼저 Supabase SQL Editor에서 설치 SQL을 실행하세요. 모든 기기에 같은 URL, anon key, sync_key를 입력하면 연결됩니다.', syncGuide: '설치 SQL과 기기 2대 확인 방법 ↗',
+    syncKeyHelp: 'sync_key를 아는 기기는 데이터를 읽고 변경할 수 있어요. 설정 변경 시 현재 로컬 데이터와 새 동기화 공간을 병합합니다. 설정값은 JSON 백업에 포함하지 않습니다.',
+    syncInvalidUrl: 'Supabase URL은 경로 없는 HTTPS 주소여야 합니다.', syncInvalidKey: '공개 anon / publishable key를 입력하세요. service_role / secret key는 사용할 수 없습니다.', syncInvalidSyncKey: '새 키 생성으로 만든 UUID 또는 다른 기기의 sync_key를 입력하세요.',
+    syncAccessError: '키·RPC 권한을 확인해 주세요.', syncNetworkError: '네트워크 또는 Supabase 설정을 확인해 주세요. 로컬 대기 큐는 유지됩니다.', syncDataError: '동기화 데이터가 올바르지 않습니다. 대기 큐를 유지합니다.',
+    syncTestSuccess: '연결 테스트 성공', syncRealtimeWaiting: '실시간 재연결 중 · 자동 동기화 유지', reviewedCount: '복습 {count}회', reviewDone: '복습 완료 +1', reviewNew: '새 문장', reviewLearning: '복습 중', reviewMastered: '완료', reviewStatus: '복습 상태',
+  });
   const LANGUAGES = {
     ja: { voice: 'ja-JP', readingKey: 'readingKana', label: '日本語' },
     en: { voice: 'en-US', readingKey: 'readingEn', label: 'English' },
@@ -48,18 +58,21 @@
   const KEYS = { packs: 'clover.packs.v1', reviews: 'clover.reviews.v1', theme: 'clover.theme.v1' };
   const state = { packs: [], custom: [], reviews: [], selected: '', index: 0, stage: 0, filter: 'all', tab: 'library', editingId: null, reviewMode: false, carIndex: 0, carItems: [], carRate: 1 };
   const unreadable = new Set();
+  const localAdapter = new CloverStorage.LocalStorageAdapter();
+  let repository = null, appReady = false, editorDirty = false, pendingRemote = false, remoteTimer;
+  let resumePositionMs = null;
   let toastTimer;
   function toast(message) {
     $('toast').textContent = message; $('toast').hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5500);
   }
   function loadStored(key, fallback) {
-    try { const value = localStorage.getItem(key); return value === null ? fallback : JSON.parse(value); }
+    try { return localAdapter.read(key, fallback); }
     catch { unreadable.add(key); setTimeout(() => toast(t('storageReadError')), 100); return fallback; }
   }
   function persist(key, value) {
     if (unreadable.has(key)) { toast(t('storageReadError')); return false; }
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    try { localAdapter.write(key, value); return true; }
     catch { toast(t('storageError')); return false; }
   }
   function el(tag, className, content) {
@@ -125,22 +138,75 @@
   const currentSegment = () => currentPack()?.segments[state.index];
   const reviewKey = (pack, segment) => `${pack.pack_id}\u0000${segment.id}`;
   function isSaved(pack, segment) { return state.reviews.some(r => reviewKey(r.pack, r.segment) === reviewKey(pack, segment)); }
+  function validateReview(r) {
+    const pack = {pack_id: textField(r.pack, 'pack_id', 100), title: textField(r.pack, 'title', 160), lang: textField(r.pack, 'lang', 35)};
+    if (!/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(pack.lang)) throw new Error('lang');
+    const reviewed_count = r.reviewed_count ?? 0, review_status = r.review_status ?? 'new';
+    if (!Number.isSafeInteger(reviewed_count) || reviewed_count < 0 || reviewed_count > 2147483647 || !['new', 'learning', 'done'].includes(review_status)) throw new Error('review state');
+    return {pack, segment: validateSegment(r.segment), reviewed_count, review_status};
+  }
+  function validatePosition(value) {
+    if (!value || typeof value.pack_id !== 'string' || typeof value.segment_id !== 'string' || value.pack_id.length > 100 || value.segment_id.length > 100 || !Number.isSafeInteger(value.position_ms) || value.position_ms < 0 || value.position_ms > 86400000 || !['player', 'car'].includes(value.mode) || typeof value.review_mode !== 'boolean') throw new Error('position');
+    return {pack_id: value.pack_id, segment_id: value.segment_id, position_ms: value.position_ms, mode: value.mode, review_mode: value.review_mode};
+  }
+  function saveRepository(action) {
+    if (!repository) { toast(t('storageReadError')); return false; }
+    try { action(); return true; } catch (error) { toast(t(error.code || 'storageError')); return false; }
+  }
   function commitPack(pack) {
-    const custom = [...state.custom.filter(p => p.pack_id !== pack.pack_id), pack];
-    if (custom.length > 100) { toast('최대 100개 팩'); return false; }
-    if (!persist(KEYS.packs, custom)) return false;
-    state.custom = custom;
-    const at = state.packs.findIndex(p => p.pack_id === pack.pack_id);
-    if (at < 0) state.packs.push(pack); else state.packs[at] = pack;
+    if (state.packs.length >= 100 && !state.packs.some(p => p.pack_id === pack.pack_id)) { toast('최대 100개 팩'); return false; }
+    if (!saveRepository(() => repository.upsert('pack', [pack]))) return false;
+    state.custom = repository.values('pack'); state.packs = state.custom;
     return true;
   }
   function saveReview(pack = currentPack(), segment = currentSegment()) {
     if (!pack || !segment) return toast(t('emptySelection'));
     if (isSaved(pack, segment)) return toast(t('alreadySaved'));
     if (state.reviews.length >= 1000) return toast(t('reviewLimit'));
-    const reviews = [...state.reviews, { pack: { pack_id: pack.pack_id, lang: pack.lang, title: pack.title }, segment: JSON.parse(JSON.stringify(segment)) }];
-    if (!persist(KEYS.reviews, reviews)) return;
-    state.reviews = reviews; renderReviews(); updateSaveButton(); toast(t('reviewAdded'));
+    const review = validateReview({pack: {pack_id: pack.pack_id, lang: pack.lang, title: pack.title}, segment, reviewed_count: 0, review_status: 'new'});
+    if (!saveRepository(() => repository.upsert('review', [review]))) return;
+    state.reviews = repository.values('review'); renderReviews(); updateSaveButton(); toast(t('reviewAdded'));
+  }
+  function updateReview(review, markDone = false, status = review.review_status) {
+    const latest = repository?.values('review').find(r => CloverStorage.reviewId(r) === CloverStorage.reviewId(review));
+    if (!latest) return;
+    const updated = {...latest, reviewed_count: Math.min(2147483647, latest.reviewed_count + (markDone ? 1 : 0)), review_status: markDone ? 'done' : status};
+    if (saveRepository(() => repository.upsert('review', [updated]))) { state.reviews = repository.values('review'); renderReviews(); }
+  }
+  function rememberPosition(positionMs, mode = 'player', item = null) {
+    if (!repository || !appReady) return;
+    const pack = item?.pack || currentPack(), segment = item?.segment || currentSegment();
+    if (!pack || !segment) return;
+    const value = {pack_id: pack.pack_id, segment_id: segment.id, position_ms: Math.max(segment.start_ms, Math.min(segment.end_ms, Math.round(positionMs ?? segment.start_ms))), mode, review_mode: mode === 'car' && state.reviewMode};
+    saveRepository(() => repository.upsert('position', [value]));
+  }
+  function restorePosition(value) {
+    if (!value) return;
+    const pack = state.packs.find(p => p.pack_id === value.pack_id);
+    if (pack) {
+      state.selected = pack.pack_id;
+      state.index = Math.max(0, pack.segments.findIndex(s => s.id === value.segment_id));
+      const segment = pack.segments[state.index];
+      resumePositionMs = segment && value.mode === 'player' ? Math.max(segment.start_ms, Math.min(segment.end_ms - 1, value.position_ms)) : null;
+    }
+    state.reviewMode = value.mode === 'car' && value.review_mode && state.reviews.length > 0;
+    state.carIndex = state.reviewMode ? Math.max(0, state.reviews.findIndex(r => r.pack.pack_id === value.pack_id && r.segment.id === value.segment_id)) : value.mode === 'car' ? state.index : 0;
+    state.stage = 0;
+  }
+  function queueRemoteUI() {
+    if (appReady && repository) { state.reviews = repository.values('review'); renderReviews(); updateSaveButton(); }
+    pendingRemote = true; clearTimeout(remoteTimer);
+    remoteTimer = setTimeout(applyRemoteUI, 100);
+  }
+  function applyRemoteUI() {
+    if (!pendingRemote || !appReady) return;
+    if (deskActive || carRunning || editorDirty) { remoteTimer = setTimeout(applyRemoteUI, 1000); return; }
+    pendingRemote = false;
+    state.packs = repository.values('pack'); state.custom = state.packs; state.reviews = repository.values('review');
+    if (!state.packs.some(p => p.pack_id === state.selected)) state.selected = state.packs[0]?.pack_id || '';
+    state.index = Math.max(0, Math.min(state.index, (currentPack()?.segments.length || 1) - 1));
+    restorePosition(repository.position());
+    renderLibrary(); renderPlayer(); renderReviews(); prepareCar();
   }
   function applyCopy() {
     document.documentElement.lang = locale;
@@ -198,13 +264,13 @@
   function selectPack(id) {
     stopDesk(); stopCar(); state.selected = id; state.index = 0; state.stage = 0; state.reviewMode = false; state.carIndex = 0;
     if (ytReady) { player.stopVideo(); $('video-shell').classList.remove('has-video'); }
-    renderPackOptions(); renderPlayer(); prepareCar();
+    resumePositionMs = null; renderPackOptions(); renderPlayer(); prepareCar(); rememberPosition();
   }
   $('player-pack').addEventListener('change', e => selectPack(e.target.value));
   $('car-pack').addEventListener('change', e => { if (e.target.value !== '__reviews__') selectPack(e.target.value); });
   function selectSegment(index) {
     stopDesk(); const pack = currentPack(); if (!pack?.segments.length) return;
-    state.index = Math.max(0, Math.min(index, pack.segments.length - 1)); state.stage = 0; renderPlayer();
+    state.index = Math.max(0, Math.min(index, pack.segments.length - 1)); state.stage = 0; resumePositionMs = null; renderPlayer(); rememberPosition();
   }
   function updateSaveButton() {
     const p = currentPack(), s = currentSegment();
@@ -249,6 +315,7 @@
     target.append(el('p', 'lesson-label', t('grammar')), el('p', 'small', s.grammar_note || t('noHints')));
   }
   function fillEditor(s) {
+    editorDirty = false;
     state.editingId = s?.id || null;
     const f = $('segment-form'); f.reset();
     if (s) {
@@ -258,6 +325,8 @@
     }
     $('delete-segment').disabled = !s;
   }
+  $('segment-form').addEventListener('input', () => { editorDirty = true; });
+  $('segment-editor').addEventListener('toggle', () => { if (!$('segment-editor').open) { editorDirty = false; if (pendingRemote) queueRemoteUI(); } });
   $('new-segment').addEventListener('click', () => { fillEditor(null); $('segment-form').elements.raw_text.focus(); });
   $('segment-form').addEventListener('submit', e => {
     e.preventDefault(); const pack = currentPack(); if (!pack) return toast(t('emptySelection'));
@@ -268,14 +337,14 @@
       if (index < 0) { index = segments.length; segments.push(segment); } else segments[index] = segment;
       const updated = validatePack({ ...pack, segments });
       if (!commitPack(updated)) return;
-      stopCar(); state.index = index; state.stage = 0; stopDesk(); renderLibrary(); renderPlayer(); toast(t('saved'));
+      stopCar(); state.index = index; state.stage = 0; stopDesk(); renderLibrary(); renderPlayer(); rememberPosition(); toast(t('saved'));
     } catch (err) { toast(t('importError', { reason: err.message })); }
   });
   $('delete-segment').addEventListener('click', () => {
     if (!state.editingId || !confirm(t('confirmDelete'))) return;
     const p = currentPack(), segments = p.segments.filter(s => s.id !== state.editingId);
     if (!commitPack({ ...p, segments })) return;
-    stopCar(); stopDesk(); state.index = Math.max(0, Math.min(state.index, segments.length - 1)); state.stage = 0; renderLibrary(); renderPlayer();
+    stopCar(); stopDesk(); state.index = Math.max(0, Math.min(state.index, segments.length - 1)); state.stage = 0; renderLibrary(); renderPlayer(); rememberPosition();
   });
   function makeId(prefix) { return `${prefix}-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`; }
   $('pack-form').addEventListener('submit', e => {
@@ -288,23 +357,28 @@
     } catch (err) { toast(err.message); }
   });
   $('export-packs').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state.packs, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob), a = el('a'); a.href = url; a.download = 'pack.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const blob = new Blob([JSON.stringify({schema_version: 2, packs: repository?.values('pack') || state.packs, reviews: repository?.values('review') || state.reviews, position: repository?.position() || null}, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob), a = el('a'); a.href = url; a.download = 'clover-backup.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   $('import-packs').addEventListener('change', async e => {
     const file = e.target.files[0]; if (!file) return;
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error(t('fileLimit'));
-      const packs = validatePacks(JSON.parse(await file.text()));
-      const incoming = new Set(packs.map(p => p.pack_id));
-      const custom = [...state.custom.filter(p => !incoming.has(p.pack_id)), ...packs];
-      if (custom.length > 100) throw new Error('최대 100개 팩');
-      if (!persist(KEYS.packs, custom)) return;
-      stopCar(); stopDesk(); state.custom = custom; state.packs = [...state.packs.filter(p => !incoming.has(p.pack_id)), ...packs];
+      const backup = JSON.parse(await file.text());
+      const packs = validatePacks(backup);
+      const reviews = backup?.schema_version === 2 ? backup.reviews : [];
+      if (!Array.isArray(reviews) || reviews.length > 1000) throw new Error('reviews');
+      const changes = [...packs.map(data => ({kind: 'pack', data})), ...reviews.map(validateReview).map(data => ({kind: 'review', data}))];
+      if (backup?.schema_version === 2 && backup.position) changes.push({kind: 'position', data: validatePosition(backup.position)});
+      const ids = new Set([...(repository?.values('pack') || []).map(p => p.pack_id), ...packs.map(p => p.pack_id)]);
+      if (ids.size > 100) throw new Error('최대 100개 팩');
+      if (!saveRepository(() => repository.commit(changes))) return;
+      stopCar(); stopDesk(); state.custom = repository.values('pack'); state.packs = state.custom; state.reviews = repository.values('review');
       if (packs.length) state.selected = packs[0].pack_id;
       state.index = 0; state.stage = 0; state.reviewMode = false; state.carIndex = 0;
       if (ytReady) { player.stopVideo(); $('video-shell').classList.remove('has-video'); }
-      renderLibrary(); renderPlayer(); prepareCar(); toast(t('imported', {count: packs.length}));
+      if (backup?.schema_version === 2) restorePosition(repository.position());
+      renderLibrary(); renderPlayer(); renderReviews(); prepareCar(); toast(t('imported', {count: packs.length}));
     } catch (err) { toast(t('importError', {reason: err.message})); } finally { e.target.value = ''; }
   });
   $('previous-segment').addEventListener('click', () => selectSegment(state.index - 1));
@@ -365,6 +439,7 @@
     if (actual !== requested) toast(t('rateFallback', {rate: actual}));
   }
   function stopDesk() {
+    if (deskActive && ytReady && currentPack()?.source_type === 'youtube') rememberPosition(player.getCurrentTime() * 1000);
     deskRun++; deskActive = false; clearInterval(boundaryTimer);
     if (ytReady) player.pauseVideo();
     if (!carRunning) cancelAudio();
@@ -375,6 +450,8 @@
     const p = currentPack(), s = currentSegment(); if (!s) return;
     stopCar(); stopDesk(); const run = deskRun; deskActive = true;
     const requestedRate = Number($('playback-rate').value);
+    const resumeMs = resumePositionMs !== null && resumePositionMs >= s.start_ms && resumePositionMs < s.end_ms ? resumePositionMs : s.start_ms;
+    resumePositionMs = null; rememberPosition(resumeMs);
     if (p.source_type === 'original_tts') {
       do {
         const success = await speak(s.raw_text, profile(p.lang).voice, Number($('playback-rate').value));
@@ -390,8 +467,8 @@
       ytFailed = false; $('video-shell').classList.add('has-video');
       const id = videoId(p.youtube_url);
       if (loadedVideo !== id) {
-        loadedVideo = id; player.loadVideoById({videoId: id, startSeconds: s.start_ms / 1000});
-      } else { player.seekTo(s.start_ms / 1000, true); player.playVideo(); }
+        loadedVideo = id; player.loadVideoById({videoId: id, startSeconds: resumeMs / 1000});
+      } else { player.seekTo(resumeMs / 1000, true); player.playVideo(); }
       // loadVideoById resets playbackRate; apply once playback begins.
       let appliedRate = false;
       boundaryTimer = setInterval(() => {
@@ -468,6 +545,7 @@
     let first = true;
     while (carRunning && run === carRun && state.carIndex < state.carItems.length) {
       const {pack, segment} = state.carItems[state.carIndex];
+      rememberPosition(segment.start_ms, 'car', {pack, segment});
       $('car-progress').textContent = t('progress', { current: state.carIndex + 1, total: state.carItems.length });
       if (!(first && from === 'translation')) {
         carPhase('listening');
@@ -490,7 +568,9 @@
       carPhase('shadowing'); resumeRecognition();
       await carWait(3000);
       if (run !== carRun) return;
-      pauseRecognition(); state.carIndex++;
+      pauseRecognition();
+      if (state.reviewMode) updateReview({pack, segment}, true);
+      state.carIndex++;
     }
     if (run === carRun) { stopCar('complete'); state.carIndex = 0; }
   }
@@ -554,17 +634,21 @@
     $('listen-reviews').disabled = !state.reviews.length; $('clear-reviews').disabled = !state.reviews.length;
     const rows = state.reviews.map((r, index) => {
       const row = el('article', 'review-row'), text = el('div');
-      text.append(el('p', 'review-meta', `${r.pack.title} · ${r.pack.lang.toUpperCase()}`), el('p', 'raw-text', r.segment.raw_text), el('p', 'translation', r.segment.ko_translation));
-      row.append(text, button(t('remove'), () => {
-        const reviews = state.reviews.filter((_, i) => i !== index);
-        if (!persist(KEYS.reviews, reviews)) return;
-        state.reviews = reviews; if (state.reviewMode) { stopCar(); state.carItems = []; } renderReviews(); updateSaveButton();
-      }, 'danger')); return row;
+      text.append(el('p', 'review-meta', `${r.pack.title} · ${r.pack.lang.toUpperCase()} · ${t('reviewedCount', {count: r.reviewed_count})}`), el('p', 'raw-text', r.segment.raw_text), el('p', 'translation', r.segment.ko_translation));
+      const actions = el('div', 'review-actions');
+      const status = el('select'); status.setAttribute('aria-label', t('reviewStatus'));
+      for (const [value, label] of [['new', 'reviewNew'], ['learning', 'reviewLearning'], ['done', 'reviewMastered']]) { const option = el('option', '', t(label)); option.value = value; status.append(option); }
+      status.value = r.review_status; status.addEventListener('change', () => updateReview(r, false, status.value));
+      actions.append(status, button(t('reviewDone'), () => updateReview(r, true)), button(t('remove'), () => {
+        if (!saveRepository(() => repository.remove('review', [CloverStorage.reviewId(r)]))) return;
+        state.reviews = repository.values('review'); if (state.reviewMode) { stopCar(); state.carItems = []; } renderReviews(); updateSaveButton();
+      }, 'danger'));
+      row.append(text, actions); return row;
     });
     $('review-list').replaceChildren(...(rows.length ? rows : [empty(t('emptyReview'))]));
   }
   $('clear-reviews').addEventListener('click', () => {
-    if (!confirm(t('confirmClear')) || !persist(KEYS.reviews, [])) return;
+    if (!confirm(t('confirmClear')) || !saveRepository(() => repository.remove('review', repository.values('review').map(CloverStorage.reviewId)))) return;
     state.reviews = []; if (state.reviewMode) { stopCar(); state.carItems = []; } renderReviews(); updateSaveButton();
   });
   $('listen-reviews').addEventListener('click', () => {
@@ -576,6 +660,57 @@
     if (document.hidden) { stopDesk(); stopCar(); disableMic(); }
   });
   window.addEventListener('pagehide', () => { stopDesk(); stopCar(); disableMic(); });
+  function renderSyncStatus(status) {
+    const key = {local: 'syncLocal', synced: 'syncConnected', syncing: 'syncSyncing', pending: 'syncPending', offline: 'syncOffline', error: 'syncError'}[status.state];
+    $('sync-status').textContent = t(key, {count: status.pending});
+    $('sync-status').dataset.state = status.state;
+    $('sync-status').title = status.error ? t(status.error) : '';
+    $('sync-now').disabled = status.state === 'local' || status.state === 'syncing';
+  }
+  function renderRealtimeStatus(connected) {
+    if (repository?.settings().enabled) $('sync-status').title = connected ? '' : t('syncRealtimeWaiting');
+  }
+  $('sync-now').addEventListener('click', () => { void repository?.sync(); });
+  $('sync-open').addEventListener('click', () => {
+    const settings = repository?.settings() || {enabled: false}, form = $('sync-form');
+    form.elements.enabled.checked = settings.enabled;
+    for (const field of ['url', 'anon_key', 'sync_key']) form.elements[field].value = settings[field] || '';
+    $('sync-form-error').textContent = ''; $('sync-dialog').showModal();
+  });
+  $('sync-close').addEventListener('click', () => $('sync-dialog').close());
+  $('sync-generate').addEventListener('click', () => { $('sync-form').elements.sync_key.value = crypto.randomUUID(); });
+  $('sync-test').addEventListener('click', async () => {
+    const f = new FormData($('sync-form')), controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    $('sync-test').disabled = true; $('sync-form-error').textContent = '';
+    try {
+      const settings = CloverStorage.validateSettings({enabled: true, url: f.get('url'), anon_key: f.get('anon_key'), sync_key: f.get('sync_key')});
+      const rows = await new CloverStorage.SupabaseSyncAdapter(settings).exchange([], controller.signal);
+      if (repository) rows.forEach(row => repository.validateRow(row));
+      $('sync-form-error').textContent = t('syncTestSuccess');
+    } catch (error) { $('sync-form-error').textContent = t(error.code || 'syncNetworkError'); }
+    finally { clearTimeout(timeout); $('sync-test').disabled = false; }
+  });
+  $('sync-disconnect').addEventListener('click', () => {
+    if (saveRepository(() => repository.configure({enabled: false}))) $('sync-dialog').close();
+  });
+  $('sync-form').addEventListener('submit', event => {
+    event.preventDefault(); const f = new FormData(event.target);
+    try {
+      if (!repository) throw new CloverStorage.StorageError('storageReadError');
+      repository.configure({enabled: f.has('enabled'), url: f.get('url'), anon_key: f.get('anon_key'), sync_key: f.get('sync_key')});
+      $('sync-dialog').close(); void repository.sync();
+    } catch (error) { $('sync-form-error').textContent = t(error.code || 'syncNetworkError'); }
+  });
+  window.addEventListener('online', () => { void repository?.sync(); });
+  window.addEventListener('offline', () => { repository?.schedule(); });
+  window.addEventListener('storage', event => {
+    if (event.key === CloverStorage.STORE_KEY && repository) {
+      try { repository.receiveStorageEvent(event.newValue); } catch { toast(t('storageReadError')); }
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (pendingRemote) queueRemoteUI(); void repository?.sync(); } });
+  setInterval(() => { if (deskActive && ytReady && currentPack()?.source_type === 'youtube') rememberPosition(player.getCurrentTime() * 1000); }, 5000);
   window.Clover = Object.freeze({
     setLocale(code) {
       if (!I18N[code]) throw new Error(t('uiLocaleError'));
@@ -590,20 +725,25 @@
       if (!response.ok) throw new Error(response.status);
       samples = validatePacks(await response.json());
     } catch { toast(t('sampleError')); }
-    try { state.custom = validatePacks(loadStored(KEYS.packs, [])); }
-    catch { unreadable.add(KEYS.packs); toast(t('storageReadError')); }
-    const merged = new Map(samples.map(p => [p.pack_id, p])); state.custom.forEach(p => merged.set(p.pack_id, p)); state.packs = [...merged.values()];
     try {
-      const saved = loadStored(KEYS.reviews, []);
-      if (!Array.isArray(saved) || saved.length > 1000) throw new Error('reviews');
-      state.reviews = saved.map(r => {
-        const pack = { pack_id: textField(r.pack, 'pack_id', 100), title: textField(r.pack, 'title', 160), lang: textField(r.pack, 'lang', 35) };
-        if (!/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(pack.lang)) throw new Error('lang');
-        return {pack, segment: validateSegment(r.segment)};
-      });
-    } catch { unreadable.add(KEYS.reviews); toast(t('storageReadError')); }
-    state.selected = state.packs[0]?.pack_id || '';
+      repository = new CloverStorage.LearningRepository({local: localAdapter, validators: {pack: validatePack, review: validateReview, position: validatePosition}});
+      if (!repository.snapshot.initialized) {
+        const custom = validatePacks(loadStored(KEYS.packs, []));
+        const legacyReviews = loadStored(KEYS.reviews, []);
+        if (unreadable.has(KEYS.packs) || unreadable.has(KEYS.reviews) || !Array.isArray(legacyReviews) || legacyReviews.length > 1000) throw new Error('legacy storage');
+        const merged = new Map(samples.map(p => [p.pack_id, p])); custom.forEach(p => merged.set(p.pack_id, p));
+        repository.initialize([...merged.values()], legacyReviews.map(validateReview), custom.map(p => p.pack_id));
+      }
+      state.packs = repository.values('pack'); state.custom = state.packs; state.reviews = repository.values('review');
+      state.selected = state.packs[0]?.pack_id || ''; restorePosition(repository.position());
+      repository.subscribe(queueRemoteUI); repository.onStatus(renderSyncStatus); repository.onRealtime?.(renderRealtimeStatus);
+    } catch (error) {
+      repository = null; state.packs = samples; state.selected = samples[0]?.pack_id || '';
+      toast(t(error.code || 'storageReadError')); $('sync-status').textContent = t('storageReadError');
+    }
+    appReady = true;
     renderLibrary(); renderPlayer(); renderReviews(); prepareCar();
+    if (repository) { $('sync-now').disabled = !repository.settings().enabled; void repository.sync(); }
   }
   void init();
 })();
