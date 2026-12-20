@@ -1,0 +1,152 @@
+[
+  {
+    "pack_id": "sample-ja-song",
+    "lang": "ja",
+    "mode": "song",
+    "source_type": "original_tts",
+    "title": "바닷바람의 편지 · 海風の手紙",
+    "youtube_url": "",
+    "level": "A1–A2",
+    "segments": [
+      {
+        "id": "song-01",
+        "start_ms": 0,
+        "end_ms": 5000,
+        "speaker": "노래",
+        "raw_text": "海の風が、君の声を運ぶ。",
+        "reading": "うみの かぜが、きみの こえを はこぶ。",
+        "ko_translation": "바닷바람이 너의 목소리를 실어 와.",
+        "key_vocab": [{"word": "海", "meaning": "바다"}, {"word": "運ぶ", "meaning": "옮기다, 실어 나르다"}],
+        "grammar_note": "が는 주어를, を는 동작의 대상을 나타내요.",
+        "tts_script_ko": "카제는 바람, 하코부는 실어 나르다라는 뜻이에요. 가는 주어, 오는 대상을 표시해요.",
+        "car_mode_repeat": 2
+      },
+      {
+        "id": "song-02",
+        "start_ms": 5000,
+        "end_ms": 10000,
+        "speaker": "노래",
+        "raw_text": "明日もここで、笑っていたい。",
+        "reading": "あしたも ここで、わらって いたい。",
+        "ko_translation": "내일도 여기서 웃고 있고 싶어.",
+        "key_vocab": [{"word": "明日", "meaning": "내일"}, {"word": "笑う", "meaning": "웃다"}],
+        "grammar_note": "〜ていたい는 어떤 상태를 계속하고 싶다는 바람이에요.",
+        "tts_script_ko": "아시타는 내일, 와라우는 웃다예요. 테이타이는 그 상태로 있고 싶다는 표현이에요.",
+        "car_mode_repeat": 2
+      },
+      {
+        "id": "song-03",
+        "start_ms": 10000,
+        "end_ms": 15000,
+        "speaker": "노래",
+        "raw_text": "小さな夢を、波に乗せよう。",
+        "reading": "ちいさな ゆめを、なみに のせよう。",
+        "ko_translation": "작은 꿈을 파도에 실어 보내자.",
+        "key_vocab": [{"word": "夢", "meaning": "꿈"}, {"word": "波", "meaning": "파도"}],
+        "grammar_note": "〜よう는 함께 하자는 제안이나 화자의 의지를 나타내요.",
+        "tts_script_ko": "유메는 꿈, 나미는 파도예요. 노세요오는 싣자라는 부드러운 제안이에요.",
+        "car_mode_repeat": 2
+      }
+    ]
+  },
+  {
+    "pack_id": "sample-ja-dialogue",
+    "lang": "ja",
+    "mode": "dialogue",
+    "source_type": "original_tts",
+    "title": "숲길의 오후 · 森の午後",
+    "youtube_url": "",
+    "level": "A1",
+    "segments": [
+      {
+        "id": "dialogue-01",
+        "start_ms": 0,
+        "end_ms": 4000,
+        "speaker": "아이",
+        "raw_text": "ねえ、この道はどこに行くの？",
+        "reading": "ねえ、この みちは どこに いくの？",
+        "ko_translation": "있잖아, 이 길은 어디로 가는 거야?",
+        "key_vocab": [{"word": "道", "meaning": "길"}, {"word": "どこ", "meaning": "어디"}],
+        "grammar_note": "문장 끝의 の？는 친근하게 설명을 물을 때 써요.",
+        "tts_script_ko": "미치는 길, 도코는 어디예요. 끝에 노를 붙이면 친근하게 물어볼 수 있어요.",
+        "car_mode_repeat": 2
+      },
+      {
+        "id": "dialogue-02",
+        "start_ms": 4000,
+        "end_ms": 8500,
+        "speaker": "언니",
+        "raw_text": "川の向こうに、小さな店があるよ。",
+        "reading": "かわの むこうに、ちいさな みせが あるよ。",
+        "ko_translation": "강 건너편에 작은 가게가 있어.",
+        "key_vocab": [{"word": "向こう", "meaning": "건너편, 저쪽"}, {"word": "店", "meaning": "가게"}],
+        "grammar_note": "장소에 に를 붙이고 〜がある로 사물의 존재를 말해요.",
+        "tts_script_ko": "무코오는 건너편, 미세는 가게예요. 니 아루는 어떤 장소에 무언가 있다는 표현이에요.",
+        "car_mode_repeat": 2
+      },
+      {
+        "id": "dialogue-03",
+        "start_ms": 8500,
+        "end_ms": 13000,
+        "speaker": "아이",
+        "raw_text": "じゃあ、一緒に行ってみよう。",
+        "reading": "じゃあ、いっしょに いって みよう。",
+        "ko_translation": "그럼, 같이 가 보자.",
+        "key_vocab": [{"word": "一緒に", "meaning": "함께"}],
+        "grammar_note": "〜てみる는 시험 삼아 해 보다, 〜てみよう는 해 보자예요.",
+        "tts_script_ko": "잇쇼니는 함께예요. 잇테미요오는 가 보자는 뜻으로, 새로운 일을 제안할 때 써요.",
+        "car_mode_repeat": 2
+      }
+    ]
+  },
+  {
+    "pack_id": "sample-ja-anime",
+    "lang": "ja",
+    "mode": "anime",
+    "source_type": "original_tts",
+    "title": "우리들의 작은 모험 · 小さな冒険",
+    "youtube_url": "",
+    "level": "A1–A2",
+    "segments": [
+      {
+        "id": "anime-01",
+        "start_ms": 0,
+        "end_ms": 3500,
+        "speaker": "하루",
+        "raw_text": "えっ、もう出発するの？",
+        "reading": "えっ、もう しゅっぱつ するの？",
+        "ko_translation": "어, 벌써 출발하는 거야?",
+        "key_vocab": [{"word": "もう", "meaning": "벌써, 이미"}, {"word": "出発", "meaning": "출발"}],
+        "grammar_note": "えっ는 놀랐을 때 쓰는 짧은 반응이에요.",
+        "tts_script_ko": "모오는 벌써, 슛파츠는 출발이에요. 엣은 놀랐을 때 내는 짧은 감탄사예요.",
+        "car_mode_repeat": 2
+      },
+      {
+        "id": "anime-02",
+        "start_ms": 3500,
+        "end_ms": 7500,
+        "speaker": "렌",
+        "raw_text": "大丈夫、俺たちならできるって！",
+        "reading": "だいじょうぶ、おれたちなら できるって！",
+        "ko_translation": "괜찮아, 우리라면 할 수 있다니까!",
+        "key_vocab": [{"word": "大丈夫", "meaning": "괜찮아"}, {"word": "俺たち", "meaning": "우리 (친근하고 거친 말투)"}],
+        "grammar_note": "〜なら는 ~라면, 문장 끝의 って는 구어체에서 말을 강조해요.",
+        "tts_script_ko": "다이조오부는 괜찮아예요. 나라를 붙여 우리라면이라고 말하고, 끝의 떼로 자신 있게 강조해요.",
+        "car_mode_repeat": 2
+      },
+      {
+        "id": "anime-03",
+        "start_ms": 7500,
+        "end_ms": 11500,
+        "speaker": "하루",
+        "raw_text": "よし、まずはおにぎりを買おう！",
+        "reading": "よし、まずは おにぎりを かおう！",
+        "ko_translation": "좋아, 우선 주먹밥부터 사자!",
+        "key_vocab": [{"word": "まず", "meaning": "우선"}, {"word": "おにぎり", "meaning": "주먹밥"}],
+        "grammar_note": "買おう는 買う의 의지형으로 사자라는 제안이에요.",
+        "tts_script_ko": "마즈는 우선, 오니기리는 주먹밥이에요. 카오오는 사자는 뜻으로, 친한 사이에서 쓰는 제안이에요.",
+        "car_mode_repeat": 2
+      }
+    ]
+  }
+]

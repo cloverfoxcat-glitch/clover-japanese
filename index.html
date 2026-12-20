@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="좋아하는 장면으로 시작하는 언어 학습, Clover.">
+  <title>Clover · Listen, learn, repeat</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Clover"><span class="brand-mark" aria-hidden="true">✳</span> clover<span class="brand-dot">.</span></a>
+      <div class="header-tools"><span class="local-badge" data-i18n="localBadge"></span><button id="theme-toggle" class="icon-button" type="button" data-i18n="lightTheme"></button></div>
+    </header>
+    <nav class="tabs" data-i18n-aria="navigation">
+      <button id="tab-library" type="button" class="tab active" data-tab="library" aria-current="page"><span aria-hidden="true">▦</span><span data-i18n="library"></span></button>
+      <button id="tab-player" type="button" class="tab" data-tab="player"><span aria-hidden="true">▷</span><span data-i18n="player"></span></button>
+      <button id="tab-car" type="button" class="tab" data-tab="car"><span aria-hidden="true">◉</span><span data-i18n="car"></span></button>
+      <button id="tab-review" type="button" class="tab" data-tab="review"><span aria-hidden="true">↺</span><span data-i18n="review"></span><span id="review-count" class="count">0</span></button>
+    </nav>
+    <main>
+      <section id="panel-library" aria-labelledby="tab-library">
+        <div class="hero"><div><p class="eyebrow" data-i18n="heroEyebrow"></p><h1 data-i18n="heroTitle"></h1><p class="subtitle" data-i18n="heroDesc"></p><div class="hero-tags"><span data-i18n="tagListen"></span><span data-i18n="tagHint"></span><span data-i18n="tagSpeak"></span></div></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="art-glyph">あ</span><span class="sound-bars">▂ ▆ ▃ █ ▅</span><span class="art-label">LISTEN. FEEL. SPEAK.</span><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span></div></div>
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="yourLibrary"></p><h2 data-i18n="recommended"></h2></div><div class="file-tools"><button id="export-packs" type="button" class="text-button" data-i18n="export"></button><label class="text-button file-label"><span data-i18n="import"></span><input id="import-packs" type="file" accept="application/json,.json"></label></div></div>
+        <div id="mode-filters" class="filters" data-i18n-aria="modeFilter"></div>
+        <div id="pack-grid" class="pack-grid"></div>
+        <p id="sample-note" class="muted small" data-i18n="sampleNote"></p>
+        <details class="add-panel" id="add-panel"><summary><span class="add-icon">＋</span><span data-i18n="addPack"></span><span class="summary-end" data-i18n="yourYoutube"></span></summary>
+          <form id="pack-form" class="form-grid">
+            <label class="wide"><span data-i18n="youtubeUrl"></span><input name="youtube_url" type="url" placeholder="https://www.youtube.com/watch?v=…" required></label>
+            <label><span data-i18n="title"></span><input name="title" maxlength="160" required></label>
+            <label><span data-i18n="mode"></span><select name="mode" id="new-mode"></select></label>
+            <label><span data-i18n="languageCode"></span><input name="lang" value="ja" pattern="[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*" maxlength="35" required></label>
+            <button type="submit" class="primary" data-i18n="createPack"></button><p class="muted small wide" data-i18n="newPackHelp"></p>
+          </form>
+        </details>
+        <div class="library-footer"><span>✳ CLOVER LEARNING</span><span data-i18n="footerNote"></span></div>
+      </section>
+      <section id="panel-player" aria-labelledby="tab-player" hidden>
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="playerEyebrow"></p><h1 data-i18n="player"></h1></div><label class="pack-select"><span class="sr-only" data-i18n="choosePack"></span><select id="player-pack"></select></label></div>
+        <div class="player-layout"><div class="media-column"><div id="video-shell" class="video-shell"><div id="youtube-player"></div><div id="video-placeholder"><span>▷</span><p data-i18n="videoPlaceholder"></p></div></div><p id="video-status" class="muted small" role="status"></p><div class="transport"><button id="previous-segment" type="button" data-i18n="previous"></button><button id="play-segment" type="button" class="primary" data-i18n="play"></button><button id="pause-segment" type="button" data-i18n="pause"></button><button id="next-segment" type="button" data-i18n="next"></button></div><div class="player-settings"><label class="check"><input id="loop-toggle" type="checkbox" checked><span data-i18n="loop"></span></label><label><span data-i18n="speed"></span> <select id="playback-rate"><option value="0.75">0.75x</option><option value="0.85">0.85x</option><option value="1" selected>1.0x</option></select></label></div><div id="segment-list" class="segment-list"></div></div>
+        <div class="lesson-card"><div class="lesson-top"><span id="segment-position" class="eyebrow"></span><button id="save-review" type="button" class="text-button" data-i18n="saveReview"></button></div><h2 id="lesson-title"></h2><div id="reveal-steps" class="reveal-steps"></div><div id="lesson-content"></div></div></div>
+        <details id="segment-editor" class="add-panel"><summary><span class="add-icon">＋</span><span data-i18n="editSegments"></span></summary><p class="muted small" data-i18n="editorHelp"></p><form id="segment-form" class="form-grid"><label><span data-i18n="startSeconds"></span><input name="start" type="number" min="0" step="0.001" value="0" required></label><label><span data-i18n="endSeconds"></span><input name="end" type="number" min="0.001" step="0.001" value="5" required></label><label class="wide"><span data-i18n="rawText"></span><textarea name="raw_text" maxlength="2000" required></textarea></label><label class="wide"><span data-i18n="readingGeneric"></span><input name="reading" maxlength="2000"></label><label class="wide"><span data-i18n="translation"></span><textarea name="ko_translation" maxlength="2000" required></textarea></label><label><span data-i18n="speaker"></span><input name="speaker" maxlength="100"></label><label><span data-i18n="repeatCount"></span><input name="car_mode_repeat" type="number" min="1" max="10" value="2" required></label><label class="wide"><span data-i18n="vocabInput"></span><textarea name="key_vocab" placeholder='[{"word":"明日","meaning":"내일"}]'>[]</textarea></label><label class="wide"><span data-i18n="grammar"></span><input name="grammar_note" maxlength="2000"></label><label class="wide"><span data-i18n="ttsExplanation"></span><input name="tts_script_ko" maxlength="2000"></label><div class="wide editor-actions"><button type="submit" class="primary" data-i18n="saveSegment"></button><button id="new-segment" type="button" data-i18n="newSegment"></button><button id="delete-segment" type="button" class="danger" data-i18n="deleteSegment"></button></div></form></details>
+      </section>
+      <section id="panel-car" aria-labelledby="tab-car" hidden>
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="carEyebrow"></p><h1 data-i18n="car"></h1></div><select id="car-pack" data-i18n-aria="choosePack"></select></div>
+        <div class="car-card"><p id="car-source" class="muted"></p><div id="car-status" class="car-status" role="status" aria-live="polite"></div><div class="car-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p id="car-progress" class="muted"></p><p id="car-caption"></p><div class="car-main-controls"><button id="car-start" type="button" class="primary" data-i18n="startLoop"></button><button id="car-stop" type="button" data-i18n="stop"></button></div><div id="car-commands" class="car-commands"></div><button id="voice-toggle" type="button" class="text-button" data-i18n="enableVoice"></button><p id="voice-status" class="muted small" role="status"></p><p class="muted small" data-i18n="carHelp"></p></div>
+      </section>
+      <section id="panel-review" aria-labelledby="tab-review" hidden><div class="section-heading"><div><p class="eyebrow" data-i18n="reviewEyebrow"></p><h1 data-i18n="review"></h1></div><div class="file-tools"><button id="listen-reviews" type="button" class="primary" data-i18n="listenReviews"></button><button id="clear-reviews" type="button" class="danger" data-i18n="clearReviews"></button></div></div><div id="review-list" class="review-list"></div></section>
+    </main>
+    <footer class="site-footer"><span>clover.</span><span data-i18n="siteFooter"></span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>이 앱을 사용하려면 JavaScript를 활성화해 주세요.</noscript>
+</body>
+</html>
