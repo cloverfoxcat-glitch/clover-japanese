@@ -1,4 +1,4 @@
-name: Validate and deploy Pages
+name: Validate and confirm Pages
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -28,41 +28,21 @@ jobs:
           node --check app.js
           node --check js/sync.js
           node --test tests/sync.test.cjs
-      - name: Prepare and verify static site
-        run: python3 scripts/prepare_pages.py --output _site --revision "$GITHUB_SHA"
+      - name: Verify static assets
+        run: python3 scripts/check_site.py
 
-  build:
-    name: Package GitHub Pages
-    permissions:
-      contents: read
-      pages: write
+  confirm-deployment:
+    name: Confirm automatic Pages deployment
     needs: validate
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
-      - name: Use the Actions deployment source
+      - name: Verify this commit was published
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/pages" -f build_type=workflow > /dev/null
-      - uses: actions/configure-pages@v5
-      - name: Package static files with revisioned assets
-        run: python3 scripts/prepare_pages.py --output _site --revision "$GITHUB_SHA"
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    name: Deploy GitHub Pages
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Publish
-        id: deployment
-        uses: actions/deploy-pages@v4
+        run: python3 scripts/confirm_pages.py --repository "$GITHUB_REPOSITORY" --revision "$GITHUB_SHA"
